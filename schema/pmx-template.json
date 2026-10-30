@@ -1,0 +1,121 @@
+{
+  "format": "premier-pro-max.production",
+  "version": "1.0.0",
+  "project": {
+    "id": "my-video-slug",
+    "title": "Video title",
+    "channel": "Channel name",
+    "language": "hinglish",
+    "genre": "history",
+    "mood": "tense-documentary",
+    "generated_by": "U-Script",
+    "generated_at": "2026-10-31T02:49:00+04:00",
+    "revision": 1
+  },
+  "output": {
+    "width": 1920, "height": 1080, "fps": 30,
+    "target_duration_s": 600,
+    "audio_sample_rate": 48000,
+    "loudness_target_lufs": -14,
+    "true_peak_max_db": -1,
+    "renders": [
+      { "id": "youtube_main", "container": "mp4", "video_codec": "h264", "crf": 18, "audio_codec": "aac", "audio_bitrate_kbps": 320 }
+    ]
+  },
+  "style": {
+    "color_grade": "teal_orange_doc",
+    "film_grain": 0.15,
+    "default_transition": { "type": "cut" },
+    "fonts": { "title": "Bebas Neue", "body": "Inter", "caption": "Inter SemiBold" },
+    "brand_colors": { "primary": "#FF6B00", "secondary": "#0E1A2B", "text": "#FFFFFF" },
+    "captions": { "enabled": true, "style": "word_pop", "position": "bottom_center", "max_chars_per_line": 32, "max_lines": 2 }
+  },
+  "rules": {
+    "comfyui": { "forbidden_subjects": ["food", "dish", "meal", "fruit", "vegetable", "drink", "snack", "dessert"], "on_forbidden": "route_to_creator_downloader" },
+    "allowed_licenses": ["public_domain", "cc0", "cc_by", "royalty_free", "owned"]
+  },
+  "tracks": [
+    { "id": "V1", "kind": "video", "role": "main_broll" },
+    { "id": "V2", "kind": "video", "role": "overlay" },
+    { "id": "V3", "kind": "video", "role": "motion_graphics" },
+    { "id": "C1", "kind": "caption", "role": "captions" },
+    { "id": "A1", "kind": "audio", "role": "voiceover", "gain_db": 0 },
+    { "id": "A2", "kind": "audio", "role": "music", "gain_db": -18 },
+    { "id": "A3", "kind": "audio", "role": "sfx", "gain_db": -8 },
+    { "id": "A4", "kind": "audio", "role": "ambience", "gain_db": -24 }
+  ],
+  "voiceover": {
+    "mode": "record", "file": null, "narrator": "male_calm_deep", "words_per_minute": 150,
+    "alignment": { "method": "forced_align_local", "file": null }
+  },
+  "assets": [
+    {
+      "id": "vid_launch_pad",
+      "kind": "video",
+      "description": "Rocket on the launch pad at dawn",
+      "source": { "provider": "creator_downloader", "query": "rocket launch pad dawn", "alt_queries": ["saturn v launch", "rocket launch"], "prefer": ["nasa"], "max_candidates": 8 },
+      "requirements": { "min_duration_s": 6, "orientation": "landscape" },
+      "fallbacks": ["img_launch_pad_gen"],
+      "status": "planned", "resolved": null
+    },
+    {
+      "id": "img_launch_pad_gen",
+      "kind": "image",
+      "description": "Generated still if no footage is found",
+      "source": { "provider": "comfyui", "workflow": "z_image_turbo", "prompt": "cinematic 1970s rocket on launch pad at dawn, film grain, documentary photo", "negative_prompt": "text, watermark, logo", "width": 1920, "height": 1080, "seed": 4512, "steps": 8 },
+      "status": "planned", "resolved": null
+    },
+    {
+      "id": "mg_date_title",
+      "kind": "motion_graphic",
+      "description": "Date title",
+      "source": { "provider": "effectcraft", "template": "date_stamp_typewriter", "params": { "line1": "13 APRIL 1970", "line2": "320,000 KM FROM EARTH" }, "duration_s": 4, "alpha": true, "render_format": "prores_4444" },
+      "status": "planned", "resolved": null
+    },
+    {
+      "id": "mus_tense",
+      "kind": "music",
+      "description": "Dark tense ambient bed",
+      "source": { "provider": "creator_downloader", "query": "dark ambient tension", "alt_queries": ["suspense drone"] },
+      "requirements": { "min_duration_s": 60, "no_vocals": true },
+      "status": "planned", "resolved": null
+    },
+    {
+      "id": "sfx_whoosh",
+      "kind": "sfx",
+      "description": "Soft transition whoosh",
+      "source": { "provider": "creator_downloader", "query": "whoosh transition", "alt_queries": ["swoosh"] },
+      "requirements": { "max_duration_s": 3 },
+      "status": "planned", "resolved": null
+    }
+  ],
+  "scenes": [
+    {
+      "id": "S01", "index": 1, "beat": "hook", "label": "The opening",
+      "duration": "auto", "padding_s": { "head": 0.3, "tail": 0.5 },
+      "estimated_start_s": 0, "estimated_duration_s": 8,
+      "vo": { "text": "13 April 1970. Teen log, aur ek awaaz: Houston, we've had a problem.", "delivery": "slow, hushed" },
+      "clips": [
+        { "id": "S01.V1.01", "track": "V1", "asset": "vid_launch_pad", "at": 0, "duration": "to_scene_end", "source_in_s": "auto",
+          "transform": { "preset": "push_in" }, "transition_in": { "type": "fade_from_black", "duration_s": 0.8 }, "volume_db": -100 },
+        { "id": "S01.V3.01", "track": "V3", "asset": "mg_date_title", "anchor": { "word": "1970", "occurrence": 1, "edge": "start", "offset_s": -0.2 }, "duration": 4 },
+        { "id": "S01.A3.01", "track": "A3", "asset": "sfx_whoosh", "anchor": { "word": "Houston", "occurrence": 1, "edge": "start", "offset_s": -0.3 }, "duration": "asset", "volume_db": -4 }
+      ]
+    },
+    {
+      "id": "S02", "index": 2, "beat": "setup", "label": "Three days earlier",
+      "duration": "auto", "padding_s": { "head": 0.2, "tail": 0.5 },
+      "estimated_start_s": 8, "estimated_duration_s": 4,
+      "vo": { "text": "Teen din pehle, sab kuch perfect tha.", "delivery": "warm" },
+      "clips": [
+        { "id": "S02.V1.01", "track": "V1", "asset": "img_launch_pad_gen", "at": 0, "duration": "to_scene_end", "transform": { "preset": "ken_burns_in" }, "transition_in": { "type": "dissolve", "duration_s": 0.6 } }
+      ]
+    }
+  ],
+  "music": [
+    { "id": "M01", "asset": "mus_tense", "from": { "scene": "S01", "edge": "start", "offset_s": 0 }, "to": { "scene": "S02", "edge": "end", "offset_s": 0 },
+      "volume_db": -16, "fade_in_s": 2, "fade_out_s": 2, "duck": { "under": "A1", "depth_db": -10, "attack_ms": 120, "release_ms": 450 } }
+  ],
+  "markers": [ { "at_scene": "S01", "label": "HOOK", "color": "red" } ],
+  "lock": { "scenes": [], "clips": [], "assets": [] }
+}

@@ -200,6 +200,32 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--in
 .modal{background:var(--surface);border-radius:18px;padding:20px;width:min(760px,100%);max-height:85vh;display:grid;gap:12px;grid-template-rows:auto 1fr auto;border:2px solid var(--ink)}
 .modal textarea{height:100%;min-height:260px;font-family:var(--f-mono);font-size:.8rem}
 
+/* word memory */
+.wm-add{display:grid;grid-template-columns:1fr auto 1fr auto;gap:10px;align-items:end}
+.wm-arrow{font-family:var(--f-display);font-weight:800;color:var(--orange);font-size:1.2rem;padding-bottom:10px;text-align:center}
+.wm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.wm-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--surface-2);border-radius:10px;padding:8px 10px}
+.wm-row .wm-arrow{padding:0;font-size:1rem}
+.wm-from{text-decoration:line-through;text-decoration-color:var(--bad);color:var(--ink-2);overflow-wrap:anywhere}
+.wm-to{font-weight:700;overflow-wrap:anywhere}
+.wm-del{border:0;background:none;color:var(--ink-2);cursor:pointer;font-size:.9rem;padding:4px 6px;border-radius:6px}
+.wm-del:hover{background:var(--bad-bg);color:var(--bad)}
+.linkbtn{border:0;background:none;color:var(--purple);font-weight:700;cursor:pointer;padding:0 4px;text-decoration:underline}
+/* own footage marker */
+.own-btn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font-weight:700;font-size:.8rem;cursor:pointer}
+.own-btn:hover{border-color:var(--ok)}
+.own-btn[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.scene.own .vis-col{background:var(--ok-bg)}
+.own-box{display:grid;gap:4px;border:2px dashed var(--ok);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.own-box b{color:var(--ok)}
+.own-box code{font-family:var(--f-mono);font-size:.8rem;background:var(--surface);padding:1px 6px;border-radius:5px}
+/* production export */
+.pmx{border:2px solid var(--ink);border-radius:14px;padding:12px;display:grid;gap:10px;background:var(--surface-2)}
+.pmx-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pmx-h b{font-family:var(--f-display);font-size:1.05rem}
+.pmx-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pmx-opts select{padding:7px 9px;font-size:.85rem}
+@media (max-width:560px){.wm-add{grid-template-columns:1fr}.wm-add .wm-arrow{display:none}.pmx-opts{grid-template-columns:1fr}}
 /* big paste editor */
 .ed-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ed-count{margin-left:auto;font-size:.78rem;color:var(--ink-2);font-variant-numeric:tabular-nums;font-weight:600}
@@ -453,6 +479,13 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--in
         <select id="pace"><option value="auto">Auto (match genre)</option><option value="fast">Fast cuts (5–8 s scenes)</option><option value="medium">Medium (8–14 s)</option><option value="slow">Slow burn (14–22 s)</option></select>
       </label>
     </div>
+    <label class="f">How the AI sends the finished script
+      <select id="delivery">
+        <option value="file">As a downloadable .txt file (best for long scripts)</option>
+        <option value="parts">In numbered parts, reply "next" for more (best for Gemini)</option>
+        <option value="chat">All at once in the chat (short videos only)</option>
+      </select>
+    </label>
     <div class="grid2">
       <label class="f">Must include<textarea id="must" placeholder="Specific facts, a person, a place, a moment you want covered"></textarea></label>
       <label class="f">Avoid<textarea id="avoid" placeholder="Anything to skip: graphic detail, a sensitive angle, a cliché"></textarea></label>
@@ -481,6 +514,7 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--in
       </div>
     </div>
     <p class="muted">Tap an AI below. The prompt is copied for you; paste it in the chat and send. For Truth Lock topics, use a model with web search turned on.</p>
+    <p class="note" id="deliver-note"></p>
     <div class="ai-row">
       <a class="ai" data-ai="Claude" href="https://claude.ai/new" target="_blank" rel="noopener"><i style="background:#D97757"></i>Open Claude</a>
       <a class="ai" data-ai="ChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener"><i style="background:#10A37F"></i>Open ChatGPT</a>
@@ -583,6 +617,24 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--in
     <div class="prompt-box" id="vl-prompt" hidden></div>
     <label class="f">Paste the Voice DNA result<textarea id="vl-paste" style="min-height:160px" placeholder="Paste the profile the AI wrote for you"></textarea></label>
     <div class="row"><button class="btn primary" id="vl-dna-save">Save Voice DNA to my profile</button><span class="muted" id="vl-status" style="font-size:.88rem"></span></div>
+  </div>
+  <div class="panel" style="margin-top:16px" id="wm-panel">
+    <div class="panel-h"><span class="num">Aa</span><h3>Word memory · <span id="wm-lang">Hinglish</span></h3><span class="muted" id="wm-count" style="font-size:.85rem"></span></div>
+    <p class="muted" style="max-width:72ch">Words you never say, and what you say instead. Every new prompt tells the AI to avoid them, and the Scene Board swaps them automatically in your voiceover. Change the language at the top of Voice Lab.</p>
+    <div class="wm-add">
+      <label class="f">I never say<input type="text" id="wm-from" placeholder="e.g. shuruaat" autocomplete="off"></label>
+      <span class="wm-arrow" aria-hidden="true">→</span>
+      <label class="f">I say instead<input type="text" id="wm-to" placeholder="e.g. start (leave empty to remove)" autocomplete="off"></label>
+      <button class="btn primary" id="wm-add">Add</button>
+    </div>
+    <details>
+      <summary style="cursor:pointer;font-weight:600">Add many at once</summary>
+      <div style="display:grid;gap:8px;margin-top:8px">
+        <textarea id="wm-bulk" placeholder="One pair per line:&#10;shuruaat = start&#10;atyant = bahut&#10;basically ="></textarea>
+        <div><button class="btn small" id="wm-bulk-add">Add all</button></div>
+      </div>
+    </details>
+    <div class="wm-list" id="wm-list"></div>
   </div>
 </section>
 
@@ -857,13 +909,13 @@ const ls = {
 let CLOUD = null, FBUSER = null, AUTH = null, SAMPLE = null;
 let profile = ls.get("profile", null);
 let projects = ls.get("projects", {});
-let brief = ls.get("brief", null) || defaultBrief();
+let brief = Object.assign(defaultBrief(), ls.get("brief", null) || {});
 let lastPrompt = ls.get("lastPrompt", "");
 let board = ls.get("board", null);
 let dnaPrompt = "";
 
 function defaultBrief(){
-  return {topic:"",genre:"",basis:"real",truth:true,depth:"standard",audience:"General audience",dur:"8",platform:"long",narrator:"Documentary narrator (third person)",hook:"Shocking verified fact",ending:"Twist or final reveal",intensity:3,series:"",lang:(profile&&profile.lang)||"Hinglish",script:"",voicestyle:"Warm and conversational",vstyle:"Cinematic photoreal",music:"Cinematic orchestral",pace:"auto",must:"",avoid:"",extras:["titles","thumb","desc","bible","broll"]};
+  return {topic:"",genre:"",basis:"real",truth:true,depth:"standard",audience:"General audience",dur:"8",platform:"long",narrator:"Documentary narrator (third person)",hook:"Shocking verified fact",ending:"Twist or final reveal",intensity:3,series:"",lang:(profile&&profile.lang)||"Hinglish",script:"",voicestyle:"Warm and conversational",vstyle:"Cinematic photoreal",music:"Cinematic orchestral",pace:"auto",must:"",avoid:"",extras:["titles","thumb","desc","bible","broll"],delivery:"file"};
 }
 const PART = 200000; // characters per cloud document (Devanagari is 3 bytes/char; Firestore allows 1 MB per document)
 function cloudSave(key, val){
@@ -1336,7 +1388,7 @@ function renderStudio(){
   }
   syncStudio();
 }
-const FIELDS=["topic","basis","depth","audience","platform","narrator","hook","ending","series","lang","script","voicestyle","vstyle","music","pace","must","avoid"];
+const FIELDS=["topic","basis","depth","audience","platform","narrator","hook","ending","series","lang","script","voicestyle","vstyle","music","pace","must","avoid","delivery"];
 function fillScripts(){
   const opts=SCRIPTS[brief.lang]||["Latin"];
   if(!opts.includes(brief.script)) brief.script = (profile&&profile.voices&&profile.voices[brief.lang]&&profile.voices[brief.lang].script&&opts.includes(profile.voices[brief.lang].script))?profile.voices[brief.lang].script:opts[0];
@@ -1373,7 +1425,7 @@ function syncStudio(){
   const ready = brief.topic.trim() && brief.genre;
   $("#generate").disabled=!ready;
   $("#gen-hint").textContent = ready ? "Builds a complete, research-first brief for your AI." : (!brief.topic.trim()&&!brief.genre ? "Pick a topic and a genre to unlock." : !brief.topic.trim() ? "Add a topic, or hit Amaze me." : "Pick a genre.");
-  if(lastPrompt){ $("#prompt-out").hidden=false; $("#prompt-box").textContent=lastPrompt; }
+  if(lastPrompt){ $("#prompt-out").hidden=false; $("#prompt-box").textContent=lastPrompt; paintDeliverNote(); }
   persistBrief();
 }
 function sceneLen(){
@@ -1469,6 +1521,13 @@ function buildPrompt(){
     const anchors = (v.answers||[]).map((a,i)=>[VL_LINES[i],a]).filter(x=>x[1]&&x[1].trim()).slice(0,4);
     if(anchors.length){ L.push(""); L.push("Real lines from the narrator (match this wording, rhythm and code-mixing):"); anchors.forEach(([en,a])=>L.push(`- "${en}" → "${a.trim()}"`)); }
   }
+  const swaps = swapsFor(b.lang);
+  if(swaps.length){
+    L.push("");
+    L.push(`### Words ${profile.name} never uses (${b.lang})`);
+    L.push(`Never use these words in voiceover, tts_text or on-screen text. Use the replacement instead ("(remove)" means leave the word out):`);
+    swaps.forEach(sw=>L.push(`- "${sw.from}" → ${sw.to?`"${sw.to}"`:"(remove)"}`));
+  }
   L.push("");
   L.push("## 6. Visuals, music and sound (for ComfyUI production)");
   L.push(`- Visual style for every scene: ${b.vstyle}. Aspect ratio ${b.platform==="short"?"9:16":"16:9"}.`);
@@ -1486,8 +1545,8 @@ function buildPrompt(){
   L.push("4. Direct each scene: visuals, camera, music, SFX, on-screen text.");
   L.push(`5. Check: total voiceover ≈ ${words} words (±10%); scene durations add up to ≈ ${sec} s; every fact is in the ledger; no invented quotes; JSON is valid.`);
   L.push("");
-  L.push("## 8. Output format");
-  L.push(`Reply with exactly ONE ${FENCE}json code block containing valid JSON (double quotes, no comments, no trailing commas) and nothing else. Use this structure:`);
+  L.push("## 8. Output format and delivery");
+  L.push(`The result is ONE JSON object (double quotes, no comments, no trailing commas) with this structure:`);
   const schema = {
     project:{title:"",alt_titles:b.extras.includes("titles")?["4 more titles"]:[],logline:"",genre:g.label,story_basis:b.basis,language:b.lang,script:b.script,duration_target_sec:sec,aspect_ratio:b.platform==="short"?"9:16":"16:9",hook_line:"",research_note:"how research was done; say if you had no web access"},
     truth_ledger:[{id:"F1",claim:"",status:"verified | disputed | needs_verification | legend",sources:[{name:"",url:"only real URLs you actually used"}]}],
@@ -1502,14 +1561,46 @@ function buildPrompt(){
   if(b.extras.includes("thumb")) schema.thumbnail_ideas=["visual idea + 2–4 word text overlay"];
   L.push(FENCE+"json"); L.push(JSON.stringify(schema,null,2)); L.push(FENCE);
   L.push(`Give all ${n} or so scenes in full. Do not shorten, summarise or leave placeholders.`);
+  L.push("");
+  const delivery = b.delivery||"file", fileName = `${slug(b.topic)}_uscript.txt`;
+  if(delivery==="file"){
+    L.push("### Delivery: a downloadable .txt file (do NOT print the JSON in the chat)");
+    L.push("This script is long and a chat reply would be cut off, so deliver it as a file:");
+    L.push(`1. Create a plain-text UTF-8 file named "${fileName}" that contains the complete JSON object and nothing else. Use compact JSON (no indentation), with each scene object starting on a new line.`);
+    L.push("2. Build the file in steps so nothing is cut off: first write the opening brace, project, truth_ledger, characters and music_palette; then append the scenes in batches of about 5; then append the remaining sections and the closing brace.");
+    L.push(`3. Before you finish, check that the whole file parses as JSON and contains all ${n} or so scenes. Fix it if it doesn't.`);
+    L.push("4. Give me the file as a download (file attachment or download link). In the chat, write only the title, the number of scenes and the file name.");
+    L.push(`5. If you cannot create files here, write "NO FILE SUPPORT" and send the JSON in numbered parts instead, as described next.`);
+    L.push("");
+    L.push("### Numbered parts (only if you cannot create files)");
+  } else if(delivery==="parts"){
+    L.push("### Delivery: numbered parts, so the reply is never cut off");
+  } else {
+    L.push(`### Delivery: reply with exactly ONE ${FENCE}json code block containing the complete JSON and nothing else.`);
+  }
+  if(delivery!=="chat"){
+    L.push("- Write compact JSON (no indentation), with each scene object starting on a new line.");
+    L.push(`- Split the JSON text into consecutive parts of at most about 12,000 characters. Each part is ONE ${FENCE}json code block that continues the same JSON text (it is not a separate JSON object). End each part at the end of a line.`);
+    L.push(`- After each code block write only: PART x OF y. Reply "next" for the next part.`);
+    L.push(`- When I reply "next", continue from the very next line without repeating anything. The last part ends with the final closing brace, followed by the words END OF SCRIPT.`);
+    if(delivery==="parts") L.push("- Send PART 1 now.");
+  }
   return L.join("\n");
 }
 $("#generate").onclick=()=>{
   lastPrompt = buildPrompt(); ls.set("lastPrompt", lastPrompt);
-  $("#prompt-out").hidden=false; $("#prompt-box").textContent=lastPrompt;
+  $("#prompt-out").hidden=false; $("#prompt-box").textContent=lastPrompt; paintDeliverNote();
   $("#prompt-out").scrollIntoView({behavior:"smooth",block:"start"});
   toast("Prompt ready · "+lastPrompt.split(/\s+/).length+" words");
 };
+function paintDeliverNote(){
+  const m=brief.delivery||"file";
+  $("#deliver-note").innerHTML = m==="file"
+    ? "<b>You'll get a .txt file.</b> Download it, then on the Scene Board press <b>Open a file</b>. ChatGPT and Claude can make files. If the AI answers NO FILE SUPPORT, it sends numbered parts instead: paste part 1, reply \"next\", and add each part with <b>Add next part</b>."
+    : m==="parts"
+    ? "<b>You'll get numbered parts.</b> Paste part 1 into the Scene Board, reply \"next\" in the AI, and add each new part with <b>Add next part</b>. Press <b>Build scenes</b> after the part that ends with END OF SCRIPT."
+    : "<b>All at once in the chat.</b> Good for short videos. If the reply stops halfway, switch to a .txt file or numbered parts and generate again.";
+}
 $("#copy-prompt").onclick=async()=>{ if(await copyText(lastPrompt)) toast("Prompt copied"); else showModal("Prompt", lastPrompt); };
 $("#dl-prompt").onclick=()=>download(slug(brief.topic)+"_prompt.md", lastPrompt);
 $("#save-brief").onclick=async()=>{
@@ -1587,7 +1678,8 @@ function jsonCandidates(text){
   const slice=s=>{ const a=s.indexOf("{"); if(a<0) return ""; const z=s.lastIndexOf("}"); return z>a ? s.slice(a,z+1) : s.slice(a); };
   // Code fences split the reply into parts; pure chatter between parts ("Here is the rest:") has no quotes or braces.
   // Chat lines around a part ("Sure! Here is the continuation:") have no quotes or brackets: trim them off each part.
-  const isChat=l=>l.trim() && !/["{}\[\]]/.test(l);
+  const MARK=/^\s*[*_#>\s]*(part\s+\d+\s*(of|\/)\s*\d+|end of script|no file support|reply\s+["“'”]?next|continued in (the )?next part)/i;
+  const isChat=l=>l.trim() && (MARK.test(l) || !/["{}\[\]]/.test(l));
   const trimChat=p=>{ const L=p.split("\n"); while(L.length && (isChat(L[L.length-1])||!L[L.length-1].trim())) L.pop(); while(L.length && (isChat(L[0])||!L[0].trim())) L.shift(); return L.join("\n"); };
   const pieces=text.split(/^[ \t]*```[^\n]*$/m).map(trimChat).filter(p=>/["{}]/.test(p));
   const join=sep=>pieces.reduce((acc,p)=>{
@@ -1667,8 +1759,18 @@ function parseAny(raw){
   return {data:d, notes};
 }
 function parseResult(raw){ return parseAny(raw).data; }
-function makeBoard(raw, example){ const r=parseAny(raw); const data=normalize(r.data); if(!data.scenes.length) throw new Error("Found the reply, but it has no scenes in it."); return {raw, data, example:!!example, notes:r.notes}; }
-function saveBoard(){ return board ? ls.set("board",{raw:board.raw, example:board.example}) : ls.set("board",null); }
+const wmSig = lang => JSON.stringify(swapsFor(lang));
+function makeBoard(raw, example, extra){
+  extra = extra || {};
+  const r=parseAny(raw); const data=normalize(r.data);
+  if(!data.scenes.length) throw new Error("Found the reply, but it has no scenes in it.");
+  const swapsOff = !!extra.swapsOff, lang = data.project.language;
+  const wm = swapsOff ? {count:0, used:{}, lang:memLang(lang), total:swapsFor(lang).length} : applyWordMemory(data);
+  const own = (Array.isArray(extra.own)?extra.own:[]).filter(i=>Number.isInteger(i) && i>=0 && i<data.scenes.length);
+  return {raw, data, example:!!example, notes:r.notes, own, swapsOff, wm, wmSig:wmSig(lang), rev:+extra.rev||0};
+}
+function saveBoard(){ return board ? ls.set("board",{raw:board.raw, example:board.example, own:board.own||[], swapsOff:!!board.swapsOff, rev:board.rev||0}) : ls.set("board",null); }
+const ownPath = i => `own_footage/S${String(i+1).padStart(2,"0")}.mp4`;
 function normalize(d){
   d.project=d.project||{}; d.scenes=Array.isArray(d.scenes)?d.scenes:[]; d.truth_ledger=d.truth_ledger||[]; d.music_palette=d.music_palette||[]; d.characters=d.characters||[];
   let t=0; d.scenes.forEach((s,i)=>{ s.id=s.id??i+1; s.visual=s.visual||{}; s.sfx=Array.isArray(s.sfx)?s.sfx:(s.sfx?[s.sfx]:[]); s.duration_sec=+s.duration_sec||0; if(!s.start) s.start=fmt(t); t+=s.duration_sec; });
@@ -1680,7 +1782,8 @@ function buildFromPaste(){
   const msg=$("#parse-msg"); msg.textContent="Reading…"; showNotes([]);
   setTimeout(()=>{ // let the "Reading…" paint before a big parse
     try{
-      const nb=makeBoard($("#paste").value, false);
+      const raw=$("#paste").value, prev=(board && board.raw===raw) ? board : null;
+      const nb=makeBoard(raw, false, prev ? {own:prev.own, swapsOff:prev.swapsOff, rev:prev.rev} : {});
       TTS.stop(); board=nb;
       const kept=saveBoard();
       msg.textContent=""; showNotes(nb.notes.concat(kept?[]:["This script is too big to keep in the browser after a reload. Press Save to library to keep it in your account."]));
@@ -1754,7 +1857,8 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape" && fullEditor) tog
 
 function renderBoard(){
   const out=$("#board-out");
-  if(board && !board.data){ try{ board=makeBoard(board.raw, board.example); }catch(e){ board=null; } }
+  if(board && !board.data){ try{ board=makeBoard(board.raw, board.example, board); }catch(e){ board=null; } }
+  if(board && board.data && !board.swapsOff && board.wmSig!==wmSig(board.data.project.language)){ try{ board=makeBoard(board.raw, board.example, board); saveBoard(); }catch(e){} }
   if(!board){ TTS.detach(); $("#board-title").textContent="Paste the AI's answer"; $("#paste-panel").hidden=false;
     out.innerHTML=`<div class="empty" style="margin-top:16px"><h3>No scenes yet</h3><p class="muted">Paste the JSON your AI returned, or load the example to see how a finished board looks.</p></div>`; return; }
   const d=board.data, p=d.project, rtl = /urdu \(nastaliq\)|^urdu$/i.test(p.script||"") || (p.language==="Urdu" && !/roman/i.test(p.script||""));
@@ -1777,6 +1881,11 @@ function renderBoard(){
       </div>
       ${p.research_note?`<p class="note"><b>Research note:</b> ${esc(p.research_note)}</p>`:""}
       ${unverified?`<p class="note" style="background:var(--warn-bg);color:var(--warn)"><b>${unverified} fact${unverified>1?"s":""} not fully verified.</b> Check them in the truth ledger below before recording.</p>`:""}
+      ${(board.own||[]).length?`<p class="note" style="background:var(--ok-bg);color:var(--ink)"><b>${board.own.length} scene${board.own.length>1?"s use":" uses"} your own footage.</b> Their AI visual prompts are left out of every export.</p>`:""}
+      ${board.wm && (board.wm.total || board.swapsOff) ? `<p class="note">${board.swapsOff
+        ? `Word memory is off for this script.`
+        : `Word memory (${esc(board.wm.lang)}): <b>${board.wm.count}</b> word${board.wm.count===1?"":"s"} swapped${board.wm.count?" · "+Object.entries(board.wm.used).slice(0,4).map(([f,c])=>`${esc(f)} ×${c}`).join(", "):""}.`}
+        <button class="linkbtn" id="wm-toggle">${board.swapsOff?"Turn on":"Show original words"}</button></p>` : ""}
     </div>
     <div class="panel">
       <h3>Download & save</h3>
@@ -1787,6 +1896,16 @@ function renderBoard(){
         <button class="btn small" data-x="sfx">Sound effects .md</button>
         <button class="btn small" data-x="full">Full script .md</button>
         <button class="btn small ghost" data-x="json">Project .json</button>
+      </div>
+      <div class="pmx">
+        <div class="pmx-h"><b>Premier Pro Max</b><span class="muted" style="font-size:.82rem">production file · format v1.0.0</span></div>
+        <div class="pmx-opts">
+          <label class="f">Visuals from<select id="pmx-src"><option value="comfy">ComfyUI images</option><option value="stock">Stock footage first, ComfyUI as backup</option></select></label>
+          <label class="f">Narrator<select id="pmx-narr"><option value="male">Male voice</option><option value="female">Female voice</option></select></label>
+          <label class="f">Frame rate<select id="pmx-fps"><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+        </div>
+        <button class="btn primary" data-x="pmx">Download production .json</button>
+        <p class="muted" style="font-size:.8rem">Checked against the PMX schema before it downloads. <a href="schema/pmx-production-1.0.0.json" target="_blank" rel="noopener">View the schema</a></p>
       </div>
       <button class="btn purple" id="save-board">Save to library</button>
     </div>
@@ -1802,7 +1921,7 @@ function renderBoard(){
   </div>`:""}
 
   <div class="scenes" style="margin-top:16px">
-  ${d.scenes.map((s,i)=>`<article class="scene" data-i="${i}">
+  ${d.scenes.map((s,i)=>{ const own=(board.own||[]).includes(i); return `<article class="scene${own?" own":""}" data-i="${i}">
     <div class="tc"><b>${String(s.id).padStart(2,"0")}</b><span>${esc(s.start)}</span><span>${s.duration_sec?esc(s.duration_sec)+"s":""}</span><em>${esc(s.act||"")}</em></div>
     <div class="col">
       <div class="scene-h"><h3>${esc(s.title||"Scene "+s.id)}</h3><div class="row" style="gap:6px"><button class="listen" data-listen="${i}" aria-pressed="false"><span class="ic">${ICON.play}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="lt">Listen</span></button><button class="btn small ghost" data-copy="vo" data-i="${i}">Copy VO</button></div></div>
@@ -1813,17 +1932,18 @@ function renderBoard(){
       ${s.on_screen_text?`<div><span class="lbl">On screen</span><div style="font-weight:700">${esc(s.on_screen_text)}</div></div>`:""}
       <div class="tags">${(s.fact_ids||[]).map(f=>`<span class="tag mono">${esc(f)}</span>`).join("")}${s.dramatized?`<span class="pill dramatized">dramatized</span>`:""}</div>
     </div>
-    <div class="col">
-      <div class="scene-h"><span class="lbl vis">Visual · ${esc(s.visual.shot||"")} ${s.visual.camera?"· "+esc(s.visual.camera):""}</span><button class="btn small ghost" data-copy="cp" data-i="${i}">Copy prompt</button></div>
+    <div class="col vis-col">
+      <div class="scene-h"><span class="lbl vis">${own?"Visual · your footage":`Visual · ${esc(s.visual.shot||"")} ${s.visual.camera?"· "+esc(s.visual.camera):""}`}</span><div class="row" style="gap:6px"><button class="own-btn" data-own="${i}" aria-pressed="${own}" title="Use my own recorded video for this scene">${ICON.flag}<span>${own?"My footage":"Use my footage"}</span></button>${own?"":`<button class="btn small ghost" data-copy="cp" data-i="${i}">Copy prompt</button>`}</div></div>
+      ${own?`<div class="own-box"><b>Your own footage</b><span>The AI image and video prompts are removed for this scene. In the edit, it uses your clip: <code>${ownPath(i)}</code></span></div>`:`
       ${s.visual.description?`<div>${esc(s.visual.description)}</div>`:""}
       ${s.visual.comfyui_prompt?`<div class="cprompt">${esc(s.visual.comfyui_prompt)}</div>`:""}
       ${s.visual.negative_prompt?`<div class="cprompt" style="opacity:.75"><b>neg:</b> ${esc(s.visual.negative_prompt)}</div>`:""}
-      ${s.visual.motion_prompt?`<div class="muted" style="font-size:.85rem"><b>Motion:</b> ${esc(s.visual.motion_prompt)}</div>`:""}
+      ${s.visual.motion_prompt?`<div class="muted" style="font-size:.85rem"><b>Motion:</b> ${esc(s.visual.motion_prompt)}</div>`:""}`}
       ${s.sfx.length?`<div><span class="lbl sfx">Sound effects</span><div class="tags" style="margin-top:4px">${s.sfx.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div></div>`:""}
       ${s.music?`<div><span class="lbl mus">Music</span> <span>${esc(s.music.cue||"")} ${s.music.action?"· "+esc(s.music.action):""}</span></div>`:""}
       ${s.transition?`<div class="muted" style="font-size:.85rem">Transition: ${esc(s.transition)}</div>`:""}
     </div>
-  </article>`).join("")}
+  </article>`; }).join("")}
   </div>
   ${d.youtube||d.thumbnail_ideas||d.end_card?`<div class="panel" style="margin-top:16px"><h3>Publishing kit</h3>
     ${p.alt_titles&&p.alt_titles.length?`<div><span class="lbl">Title options</span><ul style="margin:6px 0 0">${[p.title,...p.alt_titles].map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`:""}
@@ -1833,31 +1953,379 @@ function renderBoard(){
   </div>`:""}`;
   out.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>exportFile(b.dataset.x));
   TTS.attach();
+  out.querySelectorAll("[data-own]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.own, set=new Set(board.own||[]);
+    if(set.has(i)) set.delete(i); else set.add(i);
+    board.own=[...set].sort((x,y)=>x-y); saveBoard();
+    const y=window.scrollY; renderBoard(); window.scrollTo(0,y);
+    toast(set.has(i)?`Scene ${i+1} will use your own footage`:`Scene ${i+1} uses the AI visual again`);
+  });
+  const wt=$("#wm-toggle"); if(wt) wt.onclick=()=>{ board=makeBoard(board.raw, board.example, {own:board.own, swapsOff:!board.swapsOff, rev:board.rev}); saveBoard(); const y=window.scrollY; renderBoard(); window.scrollTo(0,y); toast(board.swapsOff?"Showing the original words":"Word memory applied"); };
+  const PP=Object.assign({src:"comfy",narr:"male",fps:"30"}, ls.get("pmx",{}));
+  [["pmx-src","src"],["pmx-narr","narr"],["pmx-fps","fps"]].forEach(([id,k])=>{ const el=$("#"+id); el.value=String(PP[k]); el.onchange=()=>{ PP[k]=el.value; ls.set("pmx",PP); }; });
   out.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{ const s=d.scenes[+b.dataset.i]; const t=b.dataset.copy==="vo"?s.voiceover:s.visual.comfyui_prompt; if(await copyText(t||"")) toast("Copied"); else showModal("Scene "+s.id, t||""); });
   $("#save-board").onclick=async()=>{
     const existing = currentId && projects[currentId];
     const id = existing ? currentId : "proj_"+Date.now().toString(36);
     const prev = existing || {};
-    const ok = await saveProject(Object.assign({}, prev, {id, title:p.title||brief.topic||"Untitled", genre:p.genre||"", lang:p.language||brief.lang, createdAt:prev.createdAt||Date.now(), updatedAt:Date.now(), brief:prev.brief||{...brief}, prompt:prev.prompt||lastPrompt, result:board.raw}));
+    const ok = await saveProject(Object.assign({}, prev, {id, title:p.title||brief.topic||"Untitled", genre:p.genre||"", lang:p.language||brief.lang, createdAt:prev.createdAt||Date.now(), updatedAt:Date.now(), brief:prev.brief||{...brief}, prompt:prev.prompt||lastPrompt, result:board.raw, own:board.own||[], swapsOff:!!board.swapsOff, rev:board.rev||0}));
     currentId=id; ls.set("currentId",id); toast(ok?"Saved and synced":"Saved on this device");
   };
 }
 function mdHeader(d,kind){ const p=d.project; return `# ${p.title||"Script"} · ${kind}\n\n_${p.genre||""} · ${p.language||""}${p.script?" ("+p.script+")":""} · ${fmt(d._total)} · ${d.scenes.length} scenes · made with U-Script_\n\n`; }
 function exportFile(kind){
   const d=board.data, base=slug(d.project.title); let md="";
-  if(kind==="json"){ const c={...d}; delete c._total; delete c._words; return download(base+"_project.json", JSON.stringify(c,null,2)); }
+  const own = new Set(board.own||[]);
+  if(kind==="pmx"){
+    const P=Object.assign({src:"comfy",narr:"male",fps:"30"}, ls.get("pmx",{}));
+    const before=board.rev||0; board.rev=before+1;
+    try{
+      const o=PMX.download(board, {src:P.src, narrator:P.narr, fps:+P.fps, workflow:"z_image_turbo"});
+      saveBoard(); if(currentId && projects[currentId] && projects[currentId].result===board.raw){ projects[currentId].rev=board.rev; ls.set("projects",projects); }
+      toast(`Production file ready · revision ${o.project.revision} · ${o.scenes.length} scenes · ${o.assets.length} assets`);
+    }catch(e){ board.rev=before; showModal("Couldn't build the production file", e.message); }
+    return;
+  }
+  if(kind==="json"){ const c=JSON.parse(JSON.stringify(d)); delete c._total; delete c._words; c.scenes.forEach((s,i)=>{ if(own.has(i)) s.visual={own_footage:true, file:ownPath(i)}; }); return download(base+"_project.json", JSON.stringify(c,null,2)); }
   if(kind==="vo"){ md=mdHeader(d,"Voiceover"); d.scenes.forEach(s=>{ md+=`## Scene ${s.id} · ${s.start} · ${s.title||""}\n`; if(s.delivery) md+=`> Delivery: ${s.delivery}\n\n`; md+=`${s.voiceover||""}\n\n`; }); }
   if(kind==="vis"){ md=mdHeader(d,"Visual prompts for ComfyUI");
     if(d.characters.length){ md+="## Character & location locks\n"; d.characters.forEach(c=>md+=`- **${c.name}**: ${c.visual_lock}\n`); md+="\n"; }
-    d.scenes.forEach(s=>{ const v=s.visual; md+=`## Scene ${s.id} · ${s.start} · ${s.title||""}\n- Shot: ${v.shot||"—"} · Camera: ${v.camera||"—"}\n- Description: ${v.description||"—"}\n\n**Prompt**\n\n${FENCE}\n${v.comfyui_prompt||""}\n${FENCE}\n\n**Negative**\n\n${FENCE}\n${v.negative_prompt||""}\n${FENCE}\n`; if(v.motion_prompt) md+=`\n**Motion:** ${v.motion_prompt}\n`; if(s.on_screen_text) md+=`\n**On-screen text:** ${s.on_screen_text}\n`; md+="\n"; }); }
+    d.scenes.forEach((s,i)=>{ const v=s.visual; if(own.has(i)){ md+=`## Scene ${s.id} · ${s.start} · ${s.title||""}\n**OWN FOOTAGE.** No AI visual for this scene. Use your recorded clip: \`${ownPath(i)}\`\n\n`; return; } md+=`## Scene ${s.id} · ${s.start} · ${s.title||""}\n- Shot: ${v.shot||"—"} · Camera: ${v.camera||"—"}\n- Description: ${v.description||"—"}\n\n**Prompt**\n\n${FENCE}\n${v.comfyui_prompt||""}\n${FENCE}\n\n**Negative**\n\n${FENCE}\n${v.negative_prompt||""}\n${FENCE}\n`; if(v.motion_prompt) md+=`\n**Motion:** ${v.motion_prompt}\n`; if(s.on_screen_text) md+=`\n**On-screen text:** ${s.on_screen_text}\n`; md+="\n"; }); }
   if(kind==="music"){ md=mdHeader(d,"Music"); md+="## Cue palette\n\n| Cue | Mood | Style | BPM | Where |\n|---|---|---|---|---|\n"; d.music_palette.forEach(m=>md+=`| ${m.cue} | ${m.mood||""} | ${m.style||""} | ${m.bpm||""} | ${m.where||""} |\n`); md+="\n## Scene by scene\n\n"; d.scenes.forEach(s=>{ if(s.music) md+=`- ${s.start} · Scene ${s.id}: **${s.music.cue||""}** ${s.music.action||""}\n`; }); }
   if(kind==="sfx"){ md=mdHeader(d,"Sound effects"); d.scenes.forEach(s=>{ md+=`## ${s.start} · Scene ${s.id} · ${s.title||""}\n`; s.sfx.forEach(x=>md+=`- [ ] ${x}\n`); if(s.transition) md+=`- Transition: ${s.transition}\n`; md+="\n"; });
     const all=[...new Set(d.scenes.flatMap(s=>s.sfx))]; md+=`## Shopping list (${all.length} unique)\n`; all.forEach(x=>md+=`- [ ] ${x}\n`); }
   if(kind==="full"){ md=mdHeader(d,"Full script"); if(d.project.logline) md+=`**Logline:** ${d.project.logline}\n\n`;
-    d.scenes.forEach(s=>{ md+=`## ${String(s.id).padStart(2,"0")} · ${s.start} · ${s.act||""} · ${s.title||""}\n\n**VO:** ${s.voiceover||""}\n\n`; if(s.delivery) md+=`_Delivery: ${s.delivery}_\n\n`; md+=`**Visual:** ${s.visual.description||""}\n\n**SFX:** ${s.sfx.join(", ")}  \n**Music:** ${s.music?(s.music.cue||"")+" "+(s.music.action||""):""}\n\n`; });
+    d.scenes.forEach((s,i)=>{ md+=`## ${String(s.id).padStart(2,"0")} · ${s.start} · ${s.act||""} · ${s.title||""}\n\n**VO:** ${s.voiceover||""}\n\n`; if(s.delivery) md+=`_Delivery: ${s.delivery}_\n\n`; md+=`**Visual:** ${own.has(i)?"OWN FOOTAGE ("+ownPath(i)+")":(s.visual.description||"")}\n\n**SFX:** ${s.sfx.join(", ")}  \n**Music:** ${s.music?(s.music.cue||"")+" "+(s.music.action||""):""}\n\n`; });
     if(d.truth_ledger.length){ md+="## Truth ledger\n\n| ID | Claim | Status | Sources |\n|---|---|---|---|\n"; d.truth_ledger.forEach(f=>md+=`| ${f.id} | ${String(f.claim).replace(/\|/g,"/")} | ${f.status} | ${(f.sources||[]).map(s=>s.url?`[${s.name||s.url}](${s.url})`:s.name).join("; ")} |\n`); } }
   download(`${base}_${{vo:"voiceover",vis:"visuals_comfyui",music:"music",sfx:"sfx",full:"full_script"}[kind]}.md`, md);
 }
+
+/* ============ PREMIER PRO MAX PRODUCTION FILE (premier-pro-max.production v1.0.0) ============
+   Builds one PMX file from the Scene Board, following schema/pmx-production-1.0.0.json exactly.
+   Style, rules and tracks are copied from the house template (schema/pmx-template.json).
+   Every file is self-checked against the schema's ID patterns and references before download. */
+const PMX = (()=>{
+  const SCHEMA_URL = "https://prasant793001-stack.github.io/U-Script/schema/pmx-production-1.0.0.json";
+  const FORBIDDEN = ["food","dish","meal","fruit","vegetable","drink","snack","dessert"];
+  const forbidRe = new RegExp("\\b("+FORBIDDEN.join("|")+")(e?s)?\\b","i");
+  const AMB = /\b(ambien\w*|wind|winds|rain|storm|thunderstorm|crowd murmur|room tone|birds?|birdsong|forest|jungle|city|traffic|ocean|waves|sea|river|stream|crickets|night ambience|market chatter)\b/i;
+  const WPM_PMX = {hinglish:140, english:150, urdu:130, nepali:125, hindi:140};
+  const TONE = {"Warm and conversational":"warm", "Deep, slow, cinematic":"calm_deep", "Energetic and punchy":"energetic", "Calm and intimate":"calm_soft", "News-anchor crisp":"crisp"};
+  const MOOD = {mystery:"mysterious-suspense", crime:"tense-investigative", horror:"dark-dread", survival:"tense-survival", love:"emotional-drama", history:"epic-documentary", war:"solemn-epic", science:"wonder-curious", disaster:"tense-documentary", biography:"inspiring-documentary", scams:"tense-investigative", nature:"calm-awe", psychology:"curious-reflective", tech:"curious-energetic", mythology:"epic-mythic", unsolved:"mysterious-suspense", motivation:"uplifting-energetic"};
+
+  const r2 = x => Math.round(x*100)/100;
+  const ascii = s => String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const slugify = (s, sep="-") => ascii(s).replace(/[^a-z0-9]+/g, sep).split(sep).filter(Boolean).join(sep);
+  function hash(s){ let h=2166136261; for(const c of String(s)){ h^=c.codePointAt(0); h=Math.imul(h,16777619); } return (h>>>0)%2147483647; }
+  function isoLocal(dt=new Date()){
+    const pad=n=>String(n).padStart(2,"0"), off=-dt.getTimezoneOffset(), a=Math.abs(off);
+    return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}${off>=0?"+":"-"}${pad(Math.floor(a/60))}:${pad(a%60)}`;
+  }
+  function langOf(p){
+    const k=String(p.language||"").toLowerCase();
+    for(const l of ["hinglish","english","urdu","nepali","hindi"]) if(k.includes(l)) return l;
+    const b=String((typeof brief!=="undefined"&&brief.lang)||"").toLowerCase();
+    return WPM_PMX[b] ? b : "hinglish";
+  }
+  function genreKey(label){
+    const l=String(label||"").trim().toLowerCase();
+    if(!l || /plain/.test(l)) return "general";
+    const hit=Object.entries(GENRES).find(([k,g])=>k===l || g.label.toLowerCase()===l);
+    return hit ? hit[0] : (slugify(label) || "general");
+  }
+  function beatOf(act, i, n){
+    const a=String(act||"").toLowerCase();
+    if(/hook|cold open|scroll/.test(a)) return "hook";
+    if(/\bcta\b|call to action|subscribe|loop line/.test(a)) return "cta";
+    if(/outro|sign[- ]?off|end card/.test(a)) return "outro";
+    if(/twist|turning|\bturn\b|reveal|payoff/.test(a)) return "twist";
+    if(/climax|peak/.test(a)) return "climax";
+    if(/resolution|aftermath|conclusion|ending|lesson|legacy/.test(a)) return "resolution";
+    if(/evidence|exhibit|proof|clue/.test(a)) return "evidence";
+    if(/context|background|world|breath/.test(a)) return "context";
+    if(/setup|set-up|set up|origin|intro/.test(a)) return "setup";
+    if(/rising|escalat|build|conflict|struggle|investigat|complication/.test(a)) return "rising";
+    return i===0 ? "hook" : i===n-1 ? "resolution" : i===1 ? "setup" : "rising";
+  }
+  function transOf(t){
+    const s=String(t||"").toLowerCase().trim(); if(!s) return null;
+    if(/cut to black|smash to black/.test(s)) return {type:"dip_to_black", duration_s:0.4};
+    if(/to white|dip to white|white flash|flash/.test(s)) return {type:"dip_to_white", duration_s:0.8};
+    if(/fade (to|into|out to) black|fade out/.test(s)) return {type:"fade_to_black", duration_s:0.8};
+    if(/dip to black|to black/.test(s)) return {type:"dip_to_black", duration_s:0.8};
+    if(/fade (in )?from black|fade in/.test(s)) return {type:"fade_from_black", duration_s:0.8};
+    if(/dissolve|cross ?fade|crossfade|blend/.test(s)) return {type:"dissolve", duration_s:0.6};
+    if(/whip/.test(s)) return {type:"whip_pan", duration_s:0.3};
+    if(/zoom/.test(s)) return {type:"zoom_punch", duration_s:0.3};
+    if(/glitch/.test(s)) return {type:"glitch", duration_s:0.4};
+    if(/slide|wipe/.test(s)) return {type:/right/.test(s)?"slide_right":"slide_left", duration_s:0.5};
+    if(/cut|match/.test(s)) return {type:"cut"};
+    return {type:"dissolve", duration_s:0.6};
+  }
+  function camPreset(cam, isImage){
+    const c=String(cam||"").toLowerCase(), still = isImage ? "ken_burns_in" : "none";
+    if(/tilt up|crane up|pedestal up|rise up/.test(c)) return "slow_tilt_up";
+    if(/tilt down|crane down|pedestal down/.test(c)) return "slow_tilt_down";
+    if(/push[- ]?in|dolly in|zoom in|slow zoom|move in|creep in/.test(c)) return "push_in";
+    if(/pull[- ]?(out|back)|zoom out|dolly out|move out|pull away/.test(c)) return "pull_out";
+    if(/pan left/.test(c)) return "pan_left";
+    if(/pan right|\bpan\b|tracking|track along/.test(c)) return "pan_right";
+    if(/shake|handheld|hand-held|tremor/.test(c)) return "shake_light";
+    return still;
+  }
+  function queryFrom(text, fallback){
+    const words=String(text||"").replace(/[^\p{L}\p{N}\s'-]/gu," ").split(/\s+/).filter(Boolean);
+    const q=words.slice(0,8).join(" ").toLowerCase().trim();
+    return q.length>=3 ? q : (fallback||"cinematic b-roll");
+  }
+  // A word to pin a clip to: must appear in the voiceover so forced alignment can find it.
+  function anchorWord(text, vo, minLen=3){
+    const voWords=String(vo||"").split(/[^\p{L}\p{M}\p{N}'’]+/u).filter(Boolean);
+    const lower=voWords.map(w=>w.toLowerCase());
+    const cand=String(text||"").split(/[^\p{L}\p{M}\p{N}'’]+/u).filter(w=>/^\d{4}$/.test(w) || (w.length>=minLen && !/^\d+$/.test(w)));
+    cand.sort((a,b)=>(/^\d{4}$/.test(b)?100:b.length)-(/^\d{4}$/.test(a)?100:a.length));
+    for(const c of cand){ const k=lower.indexOf(c.toLowerCase()); if(k>=0) return voWords[k]; }
+    return null;
+  }
+
+  function build(b, opts){
+    const d=b.data, p=d.project||{}, n=d.scenes.length;
+    if(!n) throw new Error("There are no scenes to export.");
+    if(n>999) throw new Error(`The production format allows up to 999 scenes. This script has ${n}.`);
+    const vertical = String(p.aspect_ratio||"").replace(/\s/g,"")==="9:16";
+    const W = vertical?1080:1920, H = vertical?1920:1080;
+    const L = langOf(p), wpm = WPM_PMX[L];
+    const gk = genreKey(p.genre);
+    const own = new Set(b.own||[]);
+    const title = String(p.title||"").trim() || "Untitled video";
+    let pid = slugify(title).slice(0,60).replace(/-+$/,"");
+    if(!/^[a-z0-9]/.test(pid)) pid = "video-"+isoLocal().slice(0,10);
+    const tone = TONE[(typeof brief!=="undefined"&&brief.voicestyle)||""] || "warm";
+    const narrator = `${opts.narrator==="female"?"female":"male"}_${tone}`;
+
+    const assets=[], ids=new Set(), scenes=[], markers=[], lockClips=[], lockAssets=[];
+    const add = a => { ids.add(a.id); assets.push(a); return a.id; };
+    const uniq = base => { base=base.replace(/_+$/,""); let id=base, k=2; while(ids.has(id)) id=`${base}_${k++}`; return id; };
+    const sfxMap = new Map(), ambMap = new Map();
+    const unverified = new Set((d.truth_ledger||[]).filter(f=>/needs_verification|disputed/i.test(String(f.status||""))).map(f=>String(f.id)));
+    const sid = i => "S"+String(i+1).padStart(2,"0");
+    const v1s = [];
+    let start = 0;
+
+    d.scenes.forEach((s,i)=>{
+      const id = sid(i), lid = id.toLowerCase();
+      const vo = String(s.voiceover||"").trim();
+      const words = vo.split(/\s+/).filter(Boolean).length;
+      const dur = (+s.duration_sec>0) ? +s.duration_sec : Math.max(2, r2(words/wpm*60));
+      const clips = [];
+      const cid = (track,k)=>`${id}.${track}.${String(k).padStart(2,"0")}`;
+      const notes = [];
+      const vis = s.visual||{};
+
+      // ---- V1: main picture ----
+      let v1;
+      if(own.has(i)){
+        const aid = add({id:uniq(`vid_${lid}_own`), kind:"video",
+          description:`Creator's own recorded footage for ${id}${s.title?` (${String(s.title).trim()})`:""}. Put the clip at own_footage/${id}.mp4.`,
+          source:{provider:"user_upload", path:`own_footage/${id}.mp4`},
+          requirements:{orientation: vertical?"portrait":"landscape"},
+          status:"planned", resolved:null});
+        v1 = {id:cid("V1",1), track:"V1", asset:aid, at:0, duration:"to_scene_end", source_in_s:0, transform:{preset:"none"}, volume_db:-100,
+          notes:"Creator's own footage. Original audio is muted under the voiceover; raise volume_db to keep it."};
+        lockClips.push(v1.id); lockAssets.push(aid);
+        markers.push({at_scene:id, label:"OWN FOOTAGE", color:"green"});
+      } else {
+        const prompt = String(vis.comfyui_prompt||"").trim() || String(vis.description||"").trim();
+        const desc = String(vis.description||"").trim() || prompt;
+        const forbidden = forbidRe.test(prompt+" "+desc);
+        const canGen = !forbidden && prompt.length>=5;
+        let imgId = null;
+        if(canGen){
+          imgId = add({id:uniq(`img_${lid}`), kind:"image", description: desc || `Generated still for ${id}`,
+            source:{provider:"comfyui", workflow:opts.workflow||"z_image_turbo", prompt,
+              negative_prompt: String(vis.negative_prompt||"").trim() || "text, watermark, logo",
+              width:W, height:H, seed:hash(id+"|"+prompt), steps:8},
+            status:"planned", resolved:null});
+        }
+        if(opts.src==="stock" || !canGen){
+          const t = String(s.title||"").trim();
+          const base = desc || (t ? `${t} cinematic b-roll` : vo);
+          const q = queryFrom(base, `${gk} documentary b-roll`);
+          const alts = [...new Set([queryFrom(base.split(/\s+/).slice(0,4).join(" "),""), queryFrom(String(s.title||""),"")])].filter(x=>x && x!==q && x.length>=3);
+          const vidId = add({id:uniq(`vid_${lid}`), kind:"video", description: desc || `B-roll for ${id}`,
+            source:Object.assign({provider:"creator_downloader", query:q}, alts.length?{alt_queries:alts}:{}, {max_candidates:8}),
+            requirements:{min_duration_s: Math.max(3, Math.ceil(dur)), orientation: vertical?"portrait":"landscape"},
+            ...(imgId?{fallbacks:[imgId]}:{}),
+            status:"planned", resolved:null});
+          v1 = {id:cid("V1",1), track:"V1", asset:vidId, at:0, duration:"to_scene_end", source_in_s:"auto", transform:{preset:camPreset(vis.camera,false)}, volume_db:-100};
+          if(forbidden) notes.push("Visual routed to stock search: the ComfyUI rules forbid food and drink subjects.");
+          else if(!prompt) notes.push("No visual was written for this scene; pick b-roll that matches the voiceover.");
+        } else {
+          v1 = {id:cid("V1",1), track:"V1", asset:imgId, at:0, duration:"to_scene_end", transform:{preset:camPreset(vis.camera,true)}};
+        }
+        if(vis.motion_prompt) v1.notes = "Motion: "+String(vis.motion_prompt).trim();
+      }
+      if(i===0) v1.transition_in = {type:"fade_from_black", duration_s:0.8};
+      clips.push(v1); v1s.push(v1);
+
+      // ---- V3: on-screen text as a motion graphic ----
+      const ost = String(s.on_screen_text||"").trim();
+      if(ost){
+        const parts = ost.split(/\s*(?:·|\||•|\n|—|–)\s*/).filter(Boolean);
+        const params = {line1: parts[0]||ost};
+        if(parts.length>1) params.line2 = parts.slice(1).join(" · ");
+        const mg = add({id:uniq(`mg_${lid}_text`), kind:"motion_graphic", description:`On-screen text: ${ost}`,
+          source:{provider:"effectcraft", template:"date_stamp_typewriter", params, duration_s:4, alpha:true, render_format:"prores_4444"},
+          status:"planned", resolved:null});
+        const w = anchorWord(ost, vo);
+        clips.push(Object.assign({id:cid("V3",1), track:"V3", asset:mg},
+          w ? {anchor:{word:w, occurrence:1, edge:"start", offset_s:-0.2}} : {at:Math.min(0.3, r2(dur/4))},
+          {duration:4}));
+      }
+
+      // ---- A3 sound effects / A4 ambience ----
+      let a3=0, a4=0;
+      const fx = (Array.isArray(s.sfx)?s.sfx:[]).map(x=>String(x||"").trim()).filter(x=>x.length>=3);
+      fx.forEach((q,k)=>{
+        const key=q.toLowerCase();
+        if(AMB.test(q) && a4<9){
+          let aid = ambMap.get(key);
+          if(!aid){ aid = add({id:uniq("amb_"+(slugify(q,"_").slice(0,40)||`${lid}_${k+1}`)), kind:"ambience", description:q,
+            source:{provider:"creator_downloader", query:q}, requirements:{min_duration_s:Math.max(10,Math.ceil(dur)), loopable:true}, status:"planned", resolved:null}); ambMap.set(key,aid); }
+          clips.push({id:cid("A4",++a4), track:"A4", asset:aid, at:0, duration:"to_scene_end", loop:true, fade_in_s:0.5, fade_out_s:0.5});
+          return;
+        }
+        if(a3>=99) return;
+        let aid = sfxMap.get(key);
+        if(!aid){ aid = add({id:uniq("sfx_"+(slugify(q,"_").slice(0,40)||`${lid}_${k+1}`)), kind:"sfx", description:q,
+          source:{provider:"creator_downloader", query:q}, requirements:{max_duration_s:10}, status:"planned", resolved:null}); sfxMap.set(key,aid); }
+        const w = anchorWord(q, vo, 4);
+        const at = r2(Math.min(Math.max(0, dur-0.5), (a3*dur)/Math.max(1, fx.length)));
+        clips.push(Object.assign({id:cid("A3",++a3), track:"A3", asset:aid},
+          w ? {anchor:{word:w, occurrence:1, edge:"start", offset_s:-0.1}} : {at},
+          {duration:"asset", volume_db:-4}));
+      });
+
+      // ---- notes & markers ----
+      const facts = (Array.isArray(s.fact_ids)?s.fact_ids:[]).map(String);
+      if(facts.length) notes.push("Facts: "+facts.join(", "));
+      if(s.dramatized){ notes.push("Dramatized reconstruction"); markers.push({at_scene:id, label:"DRAMATIZED", color:"yellow"}); }
+      const toCheck = facts.filter(f=>unverified.has(f));
+      if(toCheck.length) markers.push({at_scene:id, label:"VERIFY: "+toCheck.join(", "), color:"orange"});
+
+      const scene = {id, index:i+1, beat:beatOf(s.act,i,n), label:String(s.title||"").trim()||id,
+        duration:"auto", padding_s:{head:i===0?0.3:0.2, tail:0.5},
+        estimated_start_s:r2(start), estimated_duration_s:r2(dur),
+        vo:Object.assign({text:vo}, s.delivery?{delivery:String(s.delivery).trim()}:{}), clips};
+      if(notes.length) scene.notes = notes.join(" · ");
+      scenes.push(scene);
+      start += dur;
+    });
+
+    // ---- transitions: a scene's transition leads into the next scene ----
+    d.scenes.forEach((s,i)=>{
+      const t = transOf(s.transition); if(!t || t.type==="cut") return;
+      const last = i===n-1;
+      if(t.type==="fade_to_black"){ v1s[i].transition_out = t; if(!last) v1s[i+1].transition_in = {type:"fade_from_black", duration_s:0.8}; return; }
+      if(t.type==="fade_from_black"){ if(!last) v1s[i+1].transition_in = t; return; }
+      if(last){ v1s[i].transition_out = t.type.startsWith("dip_") ? t : {type:"fade_to_black", duration_s:0.8}; return; }
+      v1s[i+1].transition_in = t;
+    });
+    markers.unshift({at_scene:"S01", label:"HOOK", color:"red"});
+
+    // ---- music: palette cues → assets, consecutive scenes with the same cue → one bed ----
+    const palette = Array.isArray(d.music_palette)?d.music_palette:[];
+    const musId = new Map();
+    const musicAsset = cue => {
+      const key=String(cue).trim().toLowerCase(); if(musId.has(key)) return musId.get(key);
+      const m = palette.find(x=>String(x.cue||"").trim().toLowerCase()===key) || {};
+      const named = m.mood || m.style;
+      const looksLikeId = /^m?\d+$/i.test(String(cue).trim());
+      const descr = [m.mood, m.style].filter(Boolean).join(" · ") || (looksLikeId ? `Music cue ${cue}` : String(cue));
+      const q = queryFrom(named ? [m.mood, m.style].filter(Boolean).join(" ") : (looksLikeId ? `${MOOD[gk]||"cinematic"} background music` : `${cue} music`), "cinematic background music");
+      const alts = [...new Set([m.style, m.mood].filter(Boolean).map(x=>queryFrom(x,"")))].filter(x=>x && x!==q && x.length>=3);
+      const req = {min_duration_s:60, no_vocals:true};
+      const bpm = +m.bpm; if(bpm>0) req.bpm_range=[Math.max(1,bpm-10), bpm+10];
+      const aid = add({id:uniq("mus_"+(slugify(cue,"_")||"cue")), kind:"music", description:descr,
+        source:Object.assign({provider:"creator_downloader", query:q}, alts.length?{alt_queries:alts}:{}), requirements:req, status:"planned", resolved:null});
+      musId.set(key, aid); return aid;
+    };
+    const runs=[]; let cur=null;
+    d.scenes.forEach((s,i)=>{
+      const m=s.music, cue = m && (String(m.cue||"").trim() || (!palette.length && String(m.action||"").trim()) || "");
+      const silent = m && String(m.cue||"").trim() && /drop(s)? out|stop|silence|no music|cut out|mute/i.test(String(m.action||""));
+      if(!cue || silent){ cur=null; return; }
+      if(cur && cur.cue.toLowerCase()===cue.toLowerCase() && cur.to===i-1){ cur.to=i; return; }
+      cur={cue, from:i, to:i}; runs.push(cur);
+    });
+    const music = runs.slice(0,999).map((r,k)=>({id:"M"+String(k+1).padStart(2,"0"), asset:musicAsset(r.cue),
+      from:{scene:sid(r.from), edge:"start", offset_s:0}, to:{scene:sid(r.to), edge:"end", offset_s:0},
+      volume_db:-16, fade_in_s:2, fade_out_s:2, duck:{under:"A1", depth_db:-10, attack_ms:120, release_ms:450}}));
+
+    const total = r2(start);
+    const target = +p.duration_target_sec>0 ? +p.duration_target_sec : Math.max(1, Math.round(total));
+    const out = {
+      "$schema": SCHEMA_URL,
+      format:"premier-pro-max.production",
+      version:"1.0.0",
+      project:Object.assign({id:pid, title},
+        (typeof profile!=="undefined"&&profile&&(profile.channel||profile.name)) ? {channel:String(profile.channel||profile.name)} : {},
+        {language:L, genre:gk, mood:MOOD[gk]||"documentary", generated_by:"U-Script", generated_at:isoLocal(), revision:Math.max(1, b.rev||1)}),
+      output:{width:W, height:H, fps:+opts.fps||30, target_duration_s:target, audio_sample_rate:48000, loudness_target_lufs:-14, true_peak_max_db:-1,
+        renders:[ vertical
+          ? {id:"shorts_main", container:"mp4", video_codec:"h264", crf:18, audio_codec:"aac", audio_bitrate_kbps:320}
+          : {id:"youtube_main", container:"mp4", video_codec:"h264", crf:18, audio_codec:"aac", audio_bitrate_kbps:320} ]},
+      style:{color_grade:"teal_orange_doc", film_grain:0.15, default_transition:{type:"cut"},
+        fonts:{title:"Bebas Neue", body:"Inter", caption:"Inter SemiBold"},
+        brand_colors:{primary:"#FF6B00", secondary:"#0E1A2B", text:"#FFFFFF"},
+        captions:{enabled:true, style:"word_pop", position:"bottom_center", max_chars_per_line:32, max_lines:2}},
+      rules:{comfyui:{forbidden_subjects:FORBIDDEN.slice(), on_forbidden:"route_to_creator_downloader"},
+        allowed_licenses:["public_domain","cc0","cc_by","royalty_free","owned"]},
+      tracks:[
+        {id:"V1", kind:"video", role:"main_broll"}, {id:"V2", kind:"video", role:"overlay"}, {id:"V3", kind:"video", role:"motion_graphics"},
+        {id:"C1", kind:"caption", role:"captions"},
+        {id:"A1", kind:"audio", role:"voiceover", gain_db:0}, {id:"A2", kind:"audio", role:"music", gain_db:-18},
+        {id:"A3", kind:"audio", role:"sfx", gain_db:-8}, {id:"A4", kind:"audio", role:"ambience", gain_db:-24}],
+      voiceover:{mode:"record", file:null, narrator, words_per_minute:wpm, alignment:{method:"forced_align_local", file:null}},
+      assets, scenes };
+    if(music.length) out.music = music;
+    out.markers = markers;
+    out.lock = {scenes:[], clips:lockClips, assets:lockAssets};
+    check(out);
+    return out;
+  }
+
+  // Self-check: the schema's ID patterns, required fields and cross-references.
+  function check(o){
+    const err=[]; const A=new Set();
+    const re={asset:/^(vid|img|mg|mus|sfx|amb|ovl|vo)_[a-z0-9_]+$/, scene:/^S\d{2,3}$/, clip:/^S\d{2,3}\.[VACX]\d\.\d{2}$/, slug:/^[a-z0-9][a-z0-9_-]*$/};
+    if(!re.slug.test(o.project.id)) err.push("project id "+o.project.id);
+    o.assets.forEach(a=>{ if(!re.asset.test(a.id)) err.push("asset id "+a.id); if(A.has(a.id)) err.push("duplicate asset "+a.id); A.add(a.id);
+      const s=a.source;
+      if(s.provider==="comfyui" && !(s.workflow && String(s.prompt||"").length>=5)) err.push("comfyui prompt "+a.id);
+      if(s.provider==="creator_downloader" && String(s.query||"").length<3) err.push("query "+a.id);
+      if(s.provider==="user_upload" && !s.path) err.push("path "+a.id); });
+    o.assets.forEach(a=>(a.fallbacks||[]).forEach(f=>{ if(!A.has(f)) err.push("fallback "+f); }));
+    const C=new Set();
+    o.scenes.forEach(s=>{ if(!re.scene.test(s.id)) err.push("scene id "+s.id);
+      s.clips.forEach(c=>{ if(!re.clip.test(c.id) || !c.id.startsWith(s.id+".")) err.push("clip id "+c.id); if(C.has(c.id)) err.push("duplicate clip "+c.id); C.add(c.id);
+        if(!A.has(c.asset)) err.push("clip asset "+c.asset);
+        if(("at" in c) === ("anchor" in c)) err.push("clip needs at OR anchor "+c.id);
+        if(c.anchor && c.anchor.word && !new RegExp("(^|[^\\p{L}\\p{M}\\p{N}])"+c.anchor.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^\\p{L}\\p{M}\\p{N}])","u").test(s.vo.text)) err.push("anchor word not in VO "+c.id); }); });
+    (o.music||[]).forEach(m=>{ if(!A.has(m.asset)) err.push("music asset "+m.asset); });
+    if(err.length) throw new Error("Production file self-check failed: "+err.slice(0,5).join("; "));
+  }
+
+  function download(b, opts){
+    const o = build(b, opts);
+    const name = `${o.project.id}_pmx.json`;
+    window.download(name, JSON.stringify(o, null, 2));
+    return o;
+  }
+  return {build, download, SCHEMA_URL};
+})();
+
+ICON.flag='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h2v20H5zM8 3h11l-3 4.5L19 12H8z"/></svg>';
 
 /* ============ VOICE LAB ============ */
 function voiceData(lang){ profile.voices=profile.voices||{}; return profile.voices[lang]=profile.voices[lang]||{answers:Array(20).fill(""),region:"",mix:"Balanced",formality:"",script:"",dna:""}; }
@@ -1871,7 +2339,7 @@ function renderVoice(){
   $("#vl-lines").innerHTML = VL_LINES.map((l,i)=>`<div class="line${v.answers[i]&&v.answers[i].trim()?" done":""}"><span class="k">${String(i+1).padStart(2,"0")}</span><span class="src">${esc(l)}</span><textarea data-i="${i}" ${rtl?'dir="auto"':""} placeholder="How would you say this in ${esc(lang)}?">${esc(v.answers[i]||"")}</textarea></div>`).join("");
   $("#vl-paste").value = v.dna||"";
   $("#vl-status").textContent = v.dna ? "Voice DNA saved for "+lang+(v.dnaAt?" · "+new Date(v.dnaAt).toLocaleDateString():"") : "";
-  countVoice();
+  countVoice(); renderWordMemory();
 }
 function countVoice(){ const v=voiceData($("#vl-lang").value); const n=v.answers.filter(a=>a&&a.trim()).length; $("#vl-count").textContent=`${n} / 20 lines`; $("#vl-bar").style.width=(n*5)+"%"; return n; }
 $("#vl-lang").onchange=()=>{ $("#vl-prompt").hidden=true; dnaPrompt=""; renderVoice(); };
@@ -1926,6 +2394,91 @@ $("#vl-dna-save").onclick=async()=>{
   const ok=await saveProfile(); $("#vl-status").textContent="Voice DNA saved for "+lang; toast(ok?"Voice DNA saved and synced":"Voice DNA saved on this device");
 };
 
+/* ============ WORD MEMORY ============
+   Per-language list of words the creator never says → what they say instead.
+   Stored in profile.voices[lang].swaps (synced with the profile), told to the AI in every prompt,
+   and applied to voiceover, voice text and on-screen text when a script is built on the Scene Board. */
+const WORD_LANGS = ["Hinglish","English","Urdu","Nepali"];
+function memLang(l){
+  const k=String(l||"").toLowerCase();
+  if(k.includes("english")) return "English";
+  if(k.includes("urdu")) return "Urdu";
+  if(k.includes("nepali")) return "Nepali";
+  if(k.includes("hinglish")||k.includes("hindi")) return "Hinglish";
+  return (brief&&brief.lang) || "Hinglish";
+}
+function swapsFor(lang){
+  const v = profile && profile.voices && profile.voices[memLang(lang)];
+  return (v && Array.isArray(v.swaps)) ? v.swaps.filter(s=>s && String(s.from||"").trim()) : [];
+}
+function swapRegex(from){
+  const e=String(from).trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+");
+  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${e}(?![\\p{L}\\p{M}\\p{N}_])`,"giu");
+}
+function matchCase(found, to){
+  if(!to) return to;
+  if(found.length>1 && found===found.toUpperCase() && found!==found.toLowerCase()) return to.toUpperCase();
+  const f=found[0];
+  if(f && f!==f.toLowerCase() && f===f.toUpperCase()) return to[0].toUpperCase()+to.slice(1);
+  return to;
+}
+function applyWordMemory(data){
+  const list = swapsFor(data.project && data.project.language).slice().sort((a,b)=>b.from.length-a.from.length);
+  const res = {count:0, used:{}, lang:memLang(data.project && data.project.language), total:list.length};
+  if(!list.length) return res;
+  const rx = list.map(s=>[swapRegex(s.from), String(s.to||"")]);
+  const fix = text => {
+    let t=String(text);
+    rx.forEach(([r,to],k)=>{ t=t.replace(r, m=>{ res.count++; const key=list[k].from; res.used[key]=(res.used[key]||0)+1; return matchCase(m,to); }); });
+    // removing a word can leave double spaces or a space before punctuation
+    return t.replace(/[ \t]{2,}/g," ").replace(/ +([,.!?।])/g,"$1");
+  };
+  data.scenes.forEach(s=>{
+    ["voiceover","tts_text","on_screen_text"].forEach(f=>{ if(typeof s[f]==="string" && s[f]) s[f]=fix(s[f]); });
+  });
+  data._words = data.scenes.reduce((n,s)=>n+String(s.voiceover||"").trim().split(/\s+/).filter(Boolean).length,0);
+  return res;
+}
+function renderWordMemory(){
+  if(!profile) return;
+  const lang=$("#vl-lang").value, v=voiceData(lang);
+  v.swaps = Array.isArray(v.swaps) ? v.swaps : [];
+  $("#wm-lang").textContent = lang;
+  $("#wm-count").textContent = v.swaps.length ? `${v.swaps.length} word${v.swaps.length>1?"s":""} saved` : "";
+  $("#wm-list").innerHTML = v.swaps.length
+    ? v.swaps.map((s,i)=>`<div class="wm-row"><span class="wm-from" dir="auto">${esc(s.from)}</span><span class="wm-arrow" aria-hidden="true">→</span><span class="wm-to" dir="auto">${s.to?esc(s.to):'<em class="muted">remove the word</em>'}</span><button class="wm-del" data-wm-del="${i}" aria-label="Delete ${esc(s.from)}">✕</button></div>`).join("")
+    : `<p class="muted" style="font-size:.88rem">No words yet for ${esc(lang)}. Example: <b>shuruaat → start</b>, <b>atyant → bahut</b>, <b>basically → (remove)</b>.</p>`;
+  $$("#wm-list [data-wm-del]").forEach(b=>b.onclick=async()=>{ v.swaps.splice(+b.dataset.wmDel,1); renderWordMemory(); await saveProfile(); toast("Removed"); });
+}
+function addSwaps(pairs){
+  const lang=$("#vl-lang").value, v=voiceData(lang); v.swaps=Array.isArray(v.swaps)?v.swaps:[];
+  let added=0, updated=0;
+  pairs.forEach(([from,to])=>{
+    from=String(from||"").trim(); to=String(to||"").trim();
+    if(!from || from.toLowerCase()===to.toLowerCase()) return;
+    const hit=v.swaps.find(s=>s.from.toLowerCase()===from.toLowerCase());
+    if(hit){ if(hit.to!==to){ hit.to=to; updated++; } } else { v.swaps.push({from,to}); added++; }
+  });
+  return {added, updated};
+}
+$("#wm-add").onclick=async()=>{
+  const from=$("#wm-from").value, to=$("#wm-to").value;
+  if(!from.trim()){ $("#wm-from").focus(); toast("Type the word you never say"); return; }
+  const r=addSwaps([[from,to]]);
+  if(!r.added && !r.updated){ toast("That pair is already saved"); return; }
+  $("#wm-from").value=""; $("#wm-to").value=""; $("#wm-from").focus();
+  renderWordMemory(); const ok=await saveProfile(); toast((r.updated?"Updated":"Saved")+(ok?" and synced":""));
+};
+["wm-from","wm-to"].forEach(id=>$("#"+id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#wm-add").click(); } }));
+$("#wm-bulk-add").onclick=async()=>{
+  const lines=$("#wm-bulk").value.split("\n").map(l=>l.trim()).filter(Boolean);
+  const pairs=lines.map(l=>{ const m=l.split(/\s*(?:=>|->|→|=|:)\s*/); return [m[0], m.slice(1).join(" ")]; });
+  const r=addSwaps(pairs);
+  if(!r.added && !r.updated){ toast("Nothing new to add. Use one pair per line: never say = say instead"); return; }
+  $("#wm-bulk").value=""; renderWordMemory(); await saveProfile();
+  toast(`${r.added} added${r.updated?`, ${r.updated} updated`:""}`);
+};
+
 /* ============ LIBRARY ============ */
 function renderLibrary(){
   $("#pf-name").value=profile.name||""; $("#pf-channel").value=profile.channel||"";
@@ -1943,7 +2496,7 @@ function renderLibrary(){
   const ls2=$("#lib-start"); if(ls2) ls2.onclick=()=>go("studio");
   $$("[data-open]").forEach(b=>b.onclick=()=>{ const p=projects[b.dataset.open]; if(!p) return; currentId=p.id; ls.set("currentId",p.id);
     if(p.brief){ brief=Object.assign(defaultBrief(),p.brief); } lastPrompt=p.prompt||""; ls.set("lastPrompt",lastPrompt);
-    if(p.result){ try{ TTS.stop(); board=makeBoard(p.result,false); saveBoard(); $("#paste").value=p.result; updateCount(); go("board"); return; }catch(e){} }
+    if(p.result){ try{ TTS.stop(); board=makeBoard(p.result,false,{own:p.own, swapsOff:p.swapsOff, rev:p.rev}); saveBoard(); $("#paste").value=p.result; updateCount(); go("board"); return; }catch(e){} }
     go("studio"); });
   $$("[data-del]").forEach(b=>b.onclick=()=>{ if(b.dataset.armed){ const gone=projects[b.dataset.del]; delete projects[b.dataset.del]; ls.set("projects",projects); cloudDelete(b.dataset.del, gone&&gone.result ? Math.ceil(gone.result.length/PART)+1 : 1); if(currentId===b.dataset.del){currentId=null;ls.set("currentId",null);} renderLibrary(); toast("Deleted"); } else { b.dataset.armed="1"; b.textContent="Tap again to delete"; b.style.borderColor="var(--bad)"; b.style.color="var(--bad)"; } });
 }
@@ -1956,7 +2509,7 @@ $("#pf-import").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=
 /* ============ BOOT ============ */
 function boot(){
   if(profile){ paintUser(); $("#si-name").value=profile.name||""; $("#si-channel").value=profile.channel||""; $("#si-lang").value=profile.lang||"Hinglish"; }
-  if(board && !board.data){ try{ board=makeBoard(board.raw, board.example); }catch(e){ board=null; } }
+  if(board && !board.data){ try{ board=makeBoard(board.raw, board.example, board); }catch(e){ board=null; } }
   if(board) $("#paste").value=board.raw||"";
   updateCount();
   paintAuth();

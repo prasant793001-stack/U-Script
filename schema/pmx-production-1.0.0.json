@@ -1,0 +1,484 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prasant793001-stack.github.io/U-Script/schema/pmx-production-1.0.0.json",
+  "title": "Premier Pro Max Production File (PMX) v1",
+  "description": "Single source of truth for one video: script, assets to fetch or generate, timeline, audio mix and render settings. Produced by U-Script, enriched by the Premier Pro Max planner, executed deterministically by the edit engine.",
+  "type": "object",
+  "required": ["format", "version", "project", "output", "tracks", "assets", "scenes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "premier-pro-max.production" },
+    "version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+
+    "project": {
+      "type": "object",
+      "required": ["id", "title", "language"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string", "minLength": 1 },
+        "channel": { "type": "string" },
+        "language": { "enum": ["hinglish", "english", "urdu", "nepali", "hindi"] },
+        "genre": { "type": "string" },
+        "mood": { "type": "string" },
+        "generated_by": { "type": "string" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "output": {
+      "type": "object",
+      "required": ["width", "height", "fps"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "integer", "minimum": 240 },
+        "height": { "type": "integer", "minimum": 240 },
+        "fps": { "enum": [23.976, 24, 25, 29.97, 30, 50, 59.94, 60] },
+        "target_duration_s": { "type": "number", "exclusiveMinimum": 0 },
+        "audio_sample_rate": { "enum": [44100, 48000] },
+        "loudness_target_lufs": { "type": "number", "maximum": -5, "minimum": -30 },
+        "true_peak_max_db": { "type": "number", "maximum": 0 },
+        "renders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "container"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/slug" },
+              "container": { "enum": ["mp4", "mov", "webm", "mkv"] },
+              "video_codec": { "enum": ["h264", "hevc", "prores_422_hq", "prores_4444", "vp9", "av1"] },
+              "crf": { "type": "integer", "minimum": 0, "maximum": 51 },
+              "audio_codec": { "enum": ["aac", "pcm", "opus"] },
+              "audio_bitrate_kbps": { "type": "integer" },
+              "width": { "type": "integer" },
+              "height": { "type": "integer" },
+              "reframe": { "enum": ["none", "center_safe", "letterbox", "blur_fill"] },
+              "scenes": { "type": "array", "items": { "$ref": "#/$defs/sceneId" } }
+            }
+          }
+        }
+      }
+    },
+
+    "style": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "color_grade": { "type": "string" },
+        "film_grain": { "type": "number", "minimum": 0, "maximum": 1 },
+        "default_transition": { "$ref": "#/$defs/transition" },
+        "fonts": { "type": "object", "additionalProperties": { "type": "string" } },
+        "brand_colors": { "type": "object", "additionalProperties": { "$ref": "#/$defs/hexColor" } },
+        "captions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "style": { "enum": ["plain", "word_pop", "karaoke", "boxed", "none"] },
+            "position": { "enum": ["bottom_center", "middle_center", "top_center"] },
+            "max_chars_per_line": { "type": "integer", "minimum": 10 },
+            "max_lines": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "highlight_color": { "$ref": "#/$defs/hexColor" },
+            "font_size_px": { "type": "integer" }
+          }
+        },
+        "image_motion_default": { "$ref": "#/$defs/transform" }
+      }
+    },
+
+    "rules": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "comfyui": {
+          "type": "object",
+          "properties": {
+            "forbidden_subjects": { "type": "array", "items": { "type": "string" } },
+            "on_forbidden": { "enum": ["route_to_creator_downloader", "fail", "skip"] }
+          }
+        },
+        "allowed_licenses": { "type": "array", "items": { "$ref": "#/$defs/license" } },
+        "min_video_resolution": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+        "avoid_watermarks": { "type": "boolean" },
+        "max_same_asset_reuse": { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/trackId" },
+          "kind": { "enum": ["video", "audio", "caption"] },
+          "role": { "enum": ["main_broll", "overlay", "motion_graphics", "captions", "voiceover", "music", "sfx", "ambience"] },
+          "gain_db": { "$ref": "#/$defs/db" },
+          "muted": { "type": "boolean" }
+        }
+      }
+    },
+
+    "voiceover": {
+      "type": "object",
+      "required": ["mode"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["record", "tts_local", "provided"] },
+        "file": { "type": ["string", "null"] },
+        "narrator": { "type": "string" },
+        "words_per_minute": { "type": "number", "minimum": 80, "maximum": 260 },
+        "alignment": {
+          "type": "object",
+          "properties": {
+            "method": { "enum": ["forced_align_local", "manual", "estimate_wpm"] },
+            "file": { "type": ["string", "null"] }
+          }
+        },
+        "processing": {
+          "type": "object",
+          "properties": {
+            "denoise": { "type": "boolean" },
+            "eq": { "type": "string" },
+            "compressor": { "enum": ["none", "gentle", "broadcast"] },
+            "target_lufs": { "type": "number" }
+          }
+        }
+      }
+    },
+
+    "assets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/asset" }
+    },
+
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/scene" }
+    },
+
+    "music": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "asset", "from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^M\\d{2,3}$" },
+          "asset": { "$ref": "#/$defs/assetId" },
+          "from": { "$ref": "#/$defs/sceneEdgeRef" },
+          "to": { "$ref": "#/$defs/sceneEdgeRef" },
+          "source_in_s": { "$ref": "#/$defs/secondsOrAuto" },
+          "volume_db": { "$ref": "#/$defs/db" },
+          "fade_in_s": { "$ref": "#/$defs/nonNeg" },
+          "fade_out_s": { "$ref": "#/$defs/nonNeg" },
+          "crossfade_from": { "type": "string" },
+          "duck": { "$ref": "#/$defs/duck" },
+          "end_on_beat": { "type": "boolean" }
+        }
+      }
+    },
+
+    "markers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label"],
+        "properties": {
+          "at_scene": { "$ref": "#/$defs/sceneId" },
+          "at_s": { "$ref": "#/$defs/nonNeg" },
+          "label": { "type": "string" },
+          "color": { "enum": ["red", "orange", "yellow", "green", "blue", "purple", "white"] }
+        }
+      }
+    },
+
+    "qc": { "type": "object", "additionalProperties": { "type": ["boolean", "number"] } },
+
+    "lock": {
+      "type": "object",
+      "description": "IDs the planner must never change on re-plan. This is how fine-tuning sticks.",
+      "properties": {
+        "scenes": { "type": "array", "items": { "$ref": "#/$defs/sceneId" } },
+        "clips": { "type": "array", "items": { "$ref": "#/$defs/clipId" } },
+        "assets": { "type": "array", "items": { "$ref": "#/$defs/assetId" } }
+      }
+    }
+  },
+
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "assetId": { "type": "string", "pattern": "^(vid|img|mg|mus|sfx|amb|ovl|vo)_[a-z0-9_]+$" },
+    "sceneId": { "type": "string", "pattern": "^S\\d{2,3}$" },
+    "trackId": { "type": "string", "pattern": "^[VACX]\\d$" },
+    "clipId": { "type": "string", "pattern": "^S\\d{2,3}\\.[VACX]\\d\\.\\d{2}$" },
+    "hexColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "db": { "type": "number", "minimum": -100, "maximum": 12 },
+    "nonNeg": { "type": "number", "minimum": 0 },
+    "secondsOrAuto": { "oneOf": [ { "type": "number", "minimum": 0 }, { "const": "auto" } ] },
+    "license": { "enum": ["public_domain", "cc0", "cc_by", "royalty_free", "owned", "generated"] },
+    "easing": { "enum": ["linear", "ease_in", "ease_out", "ease_in_out"] },
+
+    "transition": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["cut", "dissolve", "fade_from_black", "fade_to_black", "dip_to_black", "dip_to_white", "whip_pan", "zoom_punch", "glitch", "slide_left", "slide_right"] },
+        "duration_s": { "type": "number", "minimum": 0, "maximum": 5 }
+      }
+    },
+
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scale": { "type": "number", "minimum": 0.1, "maximum": 5 },
+        "x": { "type": "number", "description": "-1..1, 0 is centre" },
+        "y": { "type": "number" },
+        "rotation": { "type": "number" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset": { "enum": ["none", "ken_burns_in", "ken_burns_out", "push_in", "pull_out", "pan_left", "pan_right", "slow_tilt_up", "slow_tilt_down", "shake_light", "custom"] },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "from": { "$ref": "#/$defs/frame" },
+        "to": { "$ref": "#/$defs/frame" },
+        "easing": { "$ref": "#/$defs/easing" }
+      }
+    },
+
+    "effect": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["color_grade", "vignette", "film_grain", "blur", "sharpen", "chromatic_aberration", "light_leak", "black_white", "speed_ramp", "eq", "band_pass", "high_pass", "low_pass", "reverb", "echo", "pitch", "compressor", "limiter", "denoise"] }
+      },
+      "additionalProperties": true
+    },
+
+    "duck": {
+      "type": "object",
+      "required": ["under", "depth_db"],
+      "additionalProperties": false,
+      "properties": {
+        "under": { "$ref": "#/$defs/trackId" },
+        "depth_db": { "type": "number", "maximum": 0, "minimum": -40 },
+        "attack_ms": { "type": "integer", "minimum": 0 },
+        "release_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "sceneEdgeRef": {
+      "type": "object",
+      "required": ["scene", "edge"],
+      "additionalProperties": false,
+      "properties": {
+        "scene": { "$ref": "#/$defs/sceneId" },
+        "edge": { "enum": ["start", "end"] },
+        "offset_s": { "type": "number" }
+      }
+    },
+
+    "anchor": {
+      "description": "Place a clip relative to a spoken word, another clip, or the scene edge. Resolved to exact frames once the voiceover is aligned.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "word": { "type": "string" },
+        "occurrence": { "type": "integer", "minimum": 1 },
+        "clip": { "$ref": "#/$defs/clipId" },
+        "scene_edge": { "enum": ["start", "end"] },
+        "edge": { "enum": ["start", "end"] },
+        "offset_s": { "type": "number" }
+      },
+      "oneOf": [
+        { "required": ["word"] },
+        { "required": ["clip"] },
+        { "required": ["scene_edge"] }
+      ]
+    },
+
+    "source": {
+      "type": "object",
+      "required": ["provider"],
+      "properties": {
+        "provider": { "enum": ["creator_downloader", "comfyui", "effectcraft", "local_library", "user_upload"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "provider": { "const": "creator_downloader" } } },
+          "then": {
+            "required": ["query"],
+            "properties": {
+              "query": { "type": "string", "minLength": 3 },
+              "alt_queries": { "type": "array", "items": { "type": "string" } },
+              "prefer": { "type": "array", "items": { "type": "string" } },
+              "url": { "type": "string" },
+              "max_candidates": { "type": "integer", "minimum": 1, "maximum": 30 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "provider": { "const": "comfyui" } } },
+          "then": {
+            "required": ["workflow", "prompt"],
+            "properties": {
+              "workflow": { "type": "string" },
+              "prompt": { "type": "string", "minLength": 5 },
+              "negative_prompt": { "type": "string" },
+              "width": { "type": "integer" },
+              "height": { "type": "integer" },
+              "seed": { "type": "integer" },
+              "steps": { "type": "integer" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "provider": { "const": "effectcraft" } } },
+          "then": {
+            "required": ["template", "params"],
+            "properties": {
+              "template": { "type": "string" },
+              "params": { "type": "object" },
+              "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+              "alpha": { "type": "boolean" },
+              "render_format": { "enum": ["prores_4444", "webm_vp9_alpha", "png_sequence", "mp4"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "provider": { "enum": ["local_library", "user_upload"] } } },
+          "then": { "required": ["path"], "properties": { "path": { "type": "string" } } }
+        }
+      ]
+    },
+
+    "asset": {
+      "type": "object",
+      "required": ["id", "kind", "source", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/assetId" },
+        "kind": { "enum": ["video", "image", "motion_graphic", "music", "sfx", "ambience", "overlay", "voiceover"] },
+        "description": { "type": "string" },
+        "source": { "$ref": "#/$defs/source" },
+        "requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_duration_s": { "$ref": "#/$defs/nonNeg" },
+            "max_duration_s": { "$ref": "#/$defs/nonNeg" },
+            "orientation": { "enum": ["landscape", "portrait", "square", "any"] },
+            "min_resolution": { "type": "array", "items": { "type": "integer" } },
+            "no_text_overlay": { "type": "boolean" },
+            "no_vocals": { "type": "boolean" },
+            "bpm_range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+            "loopable": { "type": "boolean" }
+          }
+        },
+        "fallbacks": { "type": "array", "items": { "$ref": "#/$defs/assetId" } },
+        "status": { "enum": ["planned", "searching", "downloaded", "generated", "resolved", "rejected", "failed"] },
+        "resolved": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["path"],
+              "properties": {
+                "path": { "type": "string" },
+                "duration_s": { "type": "number" },
+                "width": { "type": "integer" },
+                "height": { "type": "integer" },
+                "fps": { "type": "number" },
+                "has_alpha": { "type": "boolean" },
+                "license": { "$ref": "#/$defs/license" },
+                "credit": { "type": "string" },
+                "origin_url": { "type": "string" },
+                "sha256": { "type": ["string", "null"] }
+              }
+            }
+          ]
+        }
+      }
+    },
+
+    "clip": {
+      "type": "object",
+      "required": ["id", "track", "asset", "duration"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/clipId" },
+        "track": { "$ref": "#/$defs/trackId" },
+        "asset": { "$ref": "#/$defs/assetId" },
+        "at": { "type": "number", "minimum": 0, "description": "Seconds from scene start. Use this OR anchor." },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "duration": {
+          "oneOf": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "enum": ["asset", "to_scene_end", "to_next_clip"] }
+          ]
+        },
+        "source_in_s": { "$ref": "#/$defs/secondsOrAuto" },
+        "speed": { "type": "number", "minimum": 0.1, "maximum": 10 },
+        "reverse": { "type": "boolean" },
+        "loop": { "type": "boolean" },
+        "transform": { "$ref": "#/$defs/transform" },
+        "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } },
+        "blend_mode": { "enum": ["normal", "screen", "multiply", "overlay", "add", "soft_light"] },
+        "transition_in": { "$ref": "#/$defs/transition" },
+        "transition_out": { "$ref": "#/$defs/transition" },
+        "volume_db": { "$ref": "#/$defs/db" },
+        "pan": { "type": "number", "minimum": -1, "maximum": 1 },
+        "fade_in_s": { "$ref": "#/$defs/nonNeg" },
+        "fade_out_s": { "$ref": "#/$defs/nonNeg" },
+        "notes": { "type": "string" }
+      },
+      "oneOf": [
+        { "required": ["at"], "not": { "required": ["anchor"] } },
+        { "required": ["anchor"], "not": { "required": ["at"] } }
+      ]
+    },
+
+    "scene": {
+      "type": "object",
+      "required": ["id", "index", "beat", "vo", "clips", "duration"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/sceneId" },
+        "index": { "type": "integer", "minimum": 1 },
+        "beat": { "enum": ["hook", "setup", "rising", "twist", "climax", "resolution", "cta", "outro", "context", "evidence"] },
+        "label": { "type": "string" },
+        "duration": { "oneOf": [ { "type": "number", "exclusiveMinimum": 0 }, { "const": "auto" } ] },
+        "padding_s": {
+          "type": "object",
+          "properties": { "head": { "$ref": "#/$defs/nonNeg" }, "tail": { "$ref": "#/$defs/nonNeg" } }
+        },
+        "estimated_start_s": { "$ref": "#/$defs/nonNeg" },
+        "estimated_duration_s": { "$ref": "#/$defs/nonNeg" },
+        "vo": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "type": "string" },
+            "delivery": { "type": "string" },
+            "file": { "type": "string" }
+          }
+        },
+        "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}
