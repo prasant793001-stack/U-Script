@@ -1564,15 +1564,15 @@ function buildPrompt(){
   L.push("");
   const delivery = b.delivery||"file", fileName = `${slug(b.topic)}_uscript.txt`;
   if(delivery==="file"){
-    L.push("### Delivery: a downloadable .txt file (do NOT print the JSON in the chat)");
-    L.push("This script is long and a chat reply would be cut off, so deliver it as a file:");
+    L.push("### Delivery: ONE complete .txt file, delivered whole (do NOT print the JSON in the chat, do NOT split it into numbered parts)");
+    L.push("Take your time with this. There is no rush and no reward for speed — a correct, complete file beats a fast, broken one. Treat this as a multi-step job you work through calmly, not a single quick reply.");
     L.push(`1. Create a plain-text UTF-8 file named "${fileName}" that contains the complete JSON object and nothing else. Use compact JSON (no indentation), with each scene object starting on a new line.`);
-    L.push("2. Build the file in steps so nothing is cut off: first write the opening brace, project, truth_ledger, characters and music_palette; then append the scenes in batches of about 5; then append the remaining sections and the closing brace.");
+    L.push("2. If you have a file, canvas or document tool, use it: build the file in steps so nothing is cut off — first write the opening brace, project, truth_ledger, characters and music_palette; then append the scenes in batches of about 5; then append the remaining sections and the closing brace. Keep working through all the steps before handing it back; do not stop partway and call it done.");
     L.push(`3. Before you finish, check that the whole file parses as JSON and contains all ${n} or so scenes. Fix it if it doesn't.`);
-    L.push("4. Give me the file as a download (file attachment or download link). In the chat, write only the title, the number of scenes and the file name.");
-    L.push(`5. If you cannot create files here, write "NO FILE SUPPORT" and send the JSON in numbered parts instead, as described next.`);
+    L.push("4. Give me the file as a download (file attachment, canvas document or download link). In the chat, write only the title, the number of scenes and the file name — nothing else.");
+    L.push(`5. If you have no file, canvas or document tool at all: do NOT fall back to numbered chat parts. Instead write the complete JSON as ONE single ${FENCE}json code block in ONE reply, as long as that reply needs to be — use your maximum output length for this one answer, and take as many internal steps as you need first to make sure it is complete before you start typing it out. Only if a single reply is truly, physically unable to hold the whole thing should you fall back to the numbered-parts method below, and even then keep it to as few parts as possible.`);
     L.push("");
-    L.push("### Numbered parts (only if you cannot create files)");
+    L.push("### Numbered parts (last resort only — a single file or a single full reply could not be used)");
   } else if(delivery==="parts"){
     L.push("### Delivery: numbered parts, so the reply is never cut off");
   } else {
@@ -1596,7 +1596,7 @@ $("#generate").onclick=()=>{
 function paintDeliverNote(){
   const m=brief.delivery||"file";
   $("#deliver-note").innerHTML = m==="file"
-    ? "<b>You'll get a .txt file.</b> Download it, then on the Scene Board press <b>Open a file</b>. ChatGPT and Claude can make files. If the AI answers NO FILE SUPPORT, it sends numbered parts instead: paste part 1, reply \"next\", and add each part with <b>Add next part</b>."
+    ? "<b>You'll get a .txt file.</b> Download it, then on the Scene Board press <b>Open a file</b>. ChatGPT and Claude can make files. Gemini usually can't, but the prompt now tells it to take its time and still send the whole script in one reply instead of splitting it into parts — only if that's truly impossible does it fall back to numbered parts: paste part 1, reply \"next\", and add each part with <b>Add next part</b>."
     : m==="parts"
     ? "<b>You'll get numbered parts.</b> Paste part 1 into the Scene Board, reply \"next\" in the AI, and add each new part with <b>Add next part</b>. Press <b>Build scenes</b> after the part that ends with END OF SCRIPT."
     : "<b>All at once in the chat.</b> Good for short videos. If the reply stops halfway, switch to a .txt file or numbered parts and generate again.";
@@ -1890,7 +1890,8 @@ function renderBoard(){
     <div class="panel">
       <h3>Download & save</h3>
       <div class="exports">
-        <button class="btn small primary" data-x="vo">Voiceover .md</button>
+        <button class="btn small primary" data-x="script">Script only .txt</button>
+        <button class="btn small" data-x="vo">Voiceover .md</button>
         <button class="btn small" data-x="vis">Visuals (ComfyUI) .md</button>
         <button class="btn small" data-x="music">Music .md</button>
         <button class="btn small" data-x="sfx">Sound effects .md</button>
@@ -1987,6 +1988,18 @@ function exportFile(kind){
     return;
   }
   if(kind==="json"){ const c=JSON.parse(JSON.stringify(d)); delete c._total; delete c._words; c.scenes.forEach((s,i)=>{ if(own.has(i)) s.visual={own_footage:true, file:ownPath(i)}; }); return download(base+"_project.json", JSON.stringify(c,null,2)); }
+  if(kind==="script"){
+    const p=d.project;
+    md=`${p.title||"Script"}\n${p.genre||""}${p.language?" · "+p.language:""}${d._total?" · "+fmt(d._total):""} · ${d.scenes.length} scenes\n`;
+    md+="Reading copy — just what to say. No camera, shot or visual directions.\n\n";
+    md+="—\n\n";
+    d.scenes.forEach((s,i)=>{
+      md+=`Scene ${i+1}${s.title?" — "+s.title:""}\n`;
+      if(s.delivery) md+=`(${s.delivery})\n`;
+      md+=`\n${s.voiceover||""}\n\n—\n\n`;
+    });
+    return download(`${base}_script.txt`, md);
+  }
   if(kind==="vo"){ md=mdHeader(d,"Voiceover"); d.scenes.forEach(s=>{ md+=`## Scene ${s.id} · ${s.start} · ${s.title||""}\n`; if(s.delivery) md+=`> Delivery: ${s.delivery}\n\n`; md+=`${s.voiceover||""}\n\n`; }); }
   if(kind==="vis"){ md=mdHeader(d,"Visual prompts for ComfyUI");
     if(d.characters.length){ md+="## Character & location locks\n"; d.characters.forEach(c=>md+=`- **${c.name}**: ${c.visual_lock}\n`); md+="\n"; }
